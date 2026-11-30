@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import subprocess
@@ -27,6 +28,33 @@ st.set_page_config(
 )
 
 load_dotenv(PROJECT_ROOT / ".env")
+
+
+def require_dashboard_password() -> None:
+    """Keep the dashboard and its Neo4j/Gemini controls behind a shared password."""
+    expected_password = os.getenv("APP_PASSWORD", "").strip()
+    if not expected_password:
+        st.error("Dashboard access is disabled until APP_PASSWORD is configured.")
+        st.stop()
+
+    if st.session_state.get("dashboard_authenticated"):
+        return
+
+    st.title("GraphRCA dashboard")
+    with st.form("dashboard_login"):
+        password = st.text_input("Access password", type="password")
+        submitted = st.form_submit_button("Continue")
+
+    if submitted:
+        if hmac.compare_digest(
+            password.encode("utf-8"),
+            expected_password.encode("utf-8"),
+        ):
+            st.session_state["dashboard_authenticated"] = True
+            st.rerun()
+        else:
+            st.error("Incorrect password.")
+    st.stop()
 
 
 def fetch_dashboard_data() -> dict[str, Any]:
@@ -156,14 +184,17 @@ def render_sidebar() -> None:
         if st.button("Refresh Dashboard", use_container_width=True):
             st.rerun()
 
-        if st.button("Reset & Seed Knowledge Graph", use_container_width=True):
-            with st.spinner("Seeding Neo4j knowledge graph..."):
-                try:
-                    summary = seed_knowledge_graph()
-                    st.success(f"Seeded graph: {summary}")
-                    st.rerun()
-                except Exception as exc:  # noqa: BLE001
-                    st.error(f"Seed failed: {exc}")
+        if os.getenv("ALLOW_GRAPH_RESEED", "").strip().lower() == "true":
+            if st.button("Reset & Seed Knowledge Graph", use_container_width=True):
+                with st.spinner("Seeding Neo4j knowledge graph..."):
+                    try:
+                        summary = seed_knowledge_graph()
+                        st.success(f"Seeded graph: {summary}")
+                        st.rerun()
+                    except Exception as exc:  # noqa: BLE001
+                        st.error(f"Seed failed: {exc}")
+        else:
+            st.caption("Graph reseeding is disabled for this deployment.")
 
         st.divider()
         st.markdown(
@@ -176,6 +207,8 @@ def render_sidebar() -> None:
 
 
 def main() -> None:
+    require_dashboard_password()
+
     st.title("GraphRCA: AI-Powered Root Cause Analysis")
     st.markdown(
         "Automated Pytest failure diagnosis powered by **Neo4j GraphRAG** and **Google Gemini** structured outputs."

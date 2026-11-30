@@ -212,13 +212,35 @@ def create_neo4j_driver() -> Driver:
 
 
 def seed_knowledge_graph(driver: Driver | None = None) -> dict[str, Any]:
-    """Clear existing graph data and seed components, requirements, tests, and historical bugs."""
+    """Replace this project's graph records and seed components, tests, and historical bugs."""
     owns_driver = driver is None
     active_driver = driver or create_neo4j_driver()
 
     try:
         with active_driver.session() as session:
-            session.run("MATCH (n) DETACH DELETE n")
+            test_node_ids = [tc["node_id"] for tc in TEST_CASES]
+            session.run(
+                """
+                MATCH (t:TestCase)-[:HAS_ANALYSIS]->(fa:FailureAnalysis)
+                WHERE t.node_id IN $test_node_ids
+                DETACH DELETE fa
+                """,
+                test_node_ids=test_node_ids,
+            )
+            session.run(
+                """
+                MATCH (n)
+                WHERE (n:Component AND n.name IN $component_names)
+                   OR (n:Requirement AND n.req_id IN $requirement_ids)
+                   OR (n:TestCase AND n.node_id IN $test_node_ids)
+                   OR (n:BugReport AND n.bug_id IN $bug_ids)
+                DETACH DELETE n
+                """,
+                component_names=[item["name"] for item in COMPONENTS],
+                requirement_ids=[item["req_id"] for item in REQUIREMENTS],
+                test_node_ids=test_node_ids,
+                bug_ids=[item["bug_id"] for item in BUG_REPORTS],
+            )
 
             constraints = [
                 "CREATE CONSTRAINT component_name IF NOT EXISTS FOR (c:Component) REQUIRE c.name IS UNIQUE",

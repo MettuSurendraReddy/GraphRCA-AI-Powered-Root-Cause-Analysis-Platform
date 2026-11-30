@@ -32,7 +32,11 @@ NEO4J_USERNAME=<your-neo4j-username>
 NEO4J_PASSWORD=<your-neo4j-password>
 GEMINI_API_KEY=<your-gemini-api-key>
 GEMINI_MODEL=gemini-2.5-flash
+APP_PASSWORD=<a-long-random-dashboard-password>
+ALLOW_GRAPH_RESEED=false
 ```
+
+The dashboard stays locked until `APP_PASSWORD` is configured. Graph reseeding is disabled by default; when enabled, it only removes GraphRCA's seeded records and related analyses, not every node in the Neo4j database.
 
 ## Running GraphRCA
 
@@ -48,3 +52,14 @@ GEMINI_MODEL=gemini-2.5-flash
    ```powershell
    streamlit run dashboard.py
    ```
+
+## Deploying a password-protected demo on Render
+
+1. Create a Render **Web Service** from the GitHub repository.
+2. Set the build command to `pip install -r requirements.txt`.
+3. Set the start command to `streamlit run dashboard.py --server.address 0.0.0.0 --server.port $PORT`.
+4. Add `NEO4J_URI`, `NEO4J_USERNAME`, `NEO4J_PASSWORD`, `GEMINI_API_KEY`, `GEMINI_MODEL`, and a strong `APP_PASSWORD` in Render's environment settings. Do not upload `.env`.
+5. Keep `ALLOW_GRAPH_RESEED` unset or set it to `false` for the deployed app. Seed the graph separately when needed.
+6. Configure Neo4j Aura network access to permit connections from the deployed service.
+
+The shared dashboard password is a lightweight gate for a demo, not a substitute for user accounts or enterprise authentication.
