@@ -4,6 +4,21 @@ GraphRCA combines a **Neo4j Knowledge Graph (GraphRAG)** with **Google Gemini** 
 
 If Gemini is temporarily unavailable or rate-limited, the agent uses a schema-valid, graph-backed fallback diagnosis so Neo4j write-back still completes.
 
+## Live Demo
+
+The password-protected dashboard is deployed on Render: [Open GraphRCA](https://graphrca-ai-powered-root-cause-analysis.onrender.com).
+
+![GraphRCA Streamlit dashboard showing test results, RCA metrics, and analysis history](docs/images/graphrca-dashboard.png)
+
+### Demo walkthrough
+
+1. Open the dashboard and enter the access password configured for the deployment. Do not publish or share the password.
+2. Select **Run Pytest & Analyze Failures** to execute the sample test suite.
+3. Review the run summary and KPIs. The three seeded sample defects are intentional and demonstrate failure capture; analysis records accumulate across runs.
+4. Open **Failure Analyses** to inspect diagnoses, suggested fixes, tracebacks, and retrieved graph context. Use **Component Health & Graph** and **Test Case Registry** to explore the graph inventory and test statuses.
+
+Gemini may be temporarily unavailable or rate-limited; in that case, the app labels its fallback diagnosis in the root-cause explanation.
+
 ## Architecture
 
 1. **Sample E-Commerce App (`sample_app/`)**: Multi-module service (`auth.py`, `cart.py`, `payment.py`) with cross-module dependencies and 3 intentional subtle bugs:
